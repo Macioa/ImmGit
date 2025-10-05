@@ -1,0 +1,105 @@
+name: Pre-commit Checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  pre-commit:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18.x'
+        cache: 'npm'
+        
+    - name: Install dependencies
+      run: npm ci
+      
+    - name: Run linting
+      run: npm run lint
+      
+    - name: Check for linting errors
+      run: |
+        if [ $? -ne 0 ]; then
+          echo "❌ Linting failed. Please run 'npm run lint:fix' to fix issues."
+          exit 1
+        fi
+        
+    - name: Run tests
+      run: npm run test:all
+      
+    - name: Check test coverage
+      run: npm test -- --coverage --coverageThreshold.global.statements=80
+      
+    - name: Security audit
+      run: npm audit --audit-level=moderate
+      
+    - name: Validate package.json
+      run: |
+        # Check if package.json is valid
+        node -e "JSON.parse(require('fs').readFileSync('package.json', 'utf8'))"
+        echo "✅ package.json is valid"
+        
+    - name: Check binary permissions
+      run: |
+        if [ -x "bin/igit" ]; then
+          echo "✅ Binary has execute permissions"
+        else
+          echo "❌ Binary missing execute permissions"
+          exit 1
+        fi
+        
+    - name: Test binary execution
+      run: |
+        # Test that the binary can be executed
+        node bin/igit --version
+        node bin/igit --help
+        
+    - name: Comment PR with results
+      if: always()
+      uses: actions/github-script@v6
+      with:
+        script: |
+          const { data: comments } = await github.rest.issues.listComments({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            issue_number: context.issue.number,
+          });
+          
+          const botComment = comments.find(comment => 
+            comment.user.type === 'Bot' && comment.body.includes('Pre-commit checks')
+          );
+          
+          const status = '${{ job.status }}' === 'success' ? '✅ PASSED' : '❌ FAILED';
+          const body = `## Pre-commit Checks ${status}
+          
+          - **Linting**: ${{ steps.lint.outcome }}
+          - **Unit Tests**: ${{ steps.test.outcome }}
+          - **Security Audit**: ${{ steps.audit.outcome }}
+          - **Binary Validation**: ${{ steps.binary.outcome }}
+          
+          ${{ job.status === 'success' ? 'All pre-commit checks passed! 🎉' : 'Some checks failed. Please review the logs above.' }}`;
+          
+          if (botComment) {
+            await github.rest.issues.updateComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              comment_id: botComment.id,
+              body: body
+            });
+          } else {
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: body
+            });
+          }

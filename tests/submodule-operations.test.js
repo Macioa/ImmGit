@@ -206,10 +206,10 @@ describe('Submodule Operations Tests', () => {
       expect(mockRunToolCommand).toHaveBeenCalledWith('git', 'status', ['--short']);
       expect(mockRunToolCommand).toHaveBeenCalledTimes(3); // 2 submodules + 1 main repo
 
-      // Verify console output
-      expect(consoleSpy).toHaveBeenCalledWith('🔍 Custom Status Operation');
-      expect(consoleSpy).toHaveBeenCalledWith('📁 Submodule-aware git status...');
-      expect(consoleSpy).toHaveBeenCalledWith('📁 Submodules detected, executing in submodules first...');
+      // Verify no custom console output (we removed all custom messages)
+      expect(consoleSpy).not.toHaveBeenCalledWith('🔍 Custom Status Operation');
+      expect(consoleSpy).not.toHaveBeenCalledWith('📁 Submodule-aware git status...');
+      expect(consoleSpy).not.toHaveBeenCalledWith('📁 Submodules detected, executing in submodules first...');
 
       mockRunToolCommand.mockRestore();
       consoleSpy.mockRestore();
@@ -238,9 +238,9 @@ describe('Submodule Operations Tests', () => {
       expect(mockRunToolCommand).toHaveBeenCalledWith('git', 'add', ['file.txt']);
       expect(mockRunToolCommand).toHaveBeenCalledTimes(2); // 1 submodule + 1 main repo
 
-      // Verify console output
-      expect(consoleSpy).toHaveBeenCalledWith('➕ Custom Add Operation');
-      expect(consoleSpy).toHaveBeenCalledWith('📁 Submodule-aware git add...');
+      // Verify no custom console output (we removed all custom messages)
+      expect(consoleSpy).not.toHaveBeenCalledWith('➕ Custom Add Operation');
+      expect(consoleSpy).not.toHaveBeenCalledWith('📁 Submodule-aware git add...');
 
       mockRunToolCommand.mockRestore();
       consoleSpy.mockRestore();
@@ -269,7 +269,7 @@ describe('Submodule Operations Tests', () => {
 
       // Should still succeed because main repo command succeeds
       expect(result).toEqual({ tool: 'git', command: 'status', code: 0 });
-      expect(consoleWarnSpy).toHaveBeenCalledWith('    ⚠️  Failed to execute in submodule failing-sub: Submodule command failed');
+      expect(consoleWarnSpy).toHaveBeenCalledWith('Failed to execute in submodule failing-sub: Submodule command failed');
 
       mockRunToolCommand.mockRestore();
       consoleSpy.mockRestore();

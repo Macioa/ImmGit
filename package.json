@@ -1,16 +1,20 @@
 {
-  "name": "igit",
-  "version": "1.0.0",
+  "name": "@macioa/igit",
+  "version": "0.0.2",
   "description": "A unified CLI wrapper for Git, GitHub CLI, GitLab CLI, and Google's Repo tool",
   "main": "src/index.js",
   "bin": {
-    "igit": "./bin/igit"
+    "igit": "bin/igit"
   },
   "scripts": {
     "start": "node src/index.js",
     "test": "jest",
-    "test:routing": "node tests/command-analyzer.js",
+    "test:analyze": "node tests/command-analyzer.js",
+    "test:integration": "jest --testPathPattern='(submodule-commands|detailed-output)'",
+    "test:all": "npm test && npm run test:analyze",
     "lint": "eslint src/",
+    "lint:fix": "eslint src/ --fix",
+    "audit": "npm audit --audit-level=moderate",
     "dev": "node --watch src/index.js"
   },
   "keywords": [
@@ -37,7 +41,9 @@
   },
   "jest": {
     "testEnvironment": "node",
-    "testMatch": ["**/tests/**/*.test.js"],
+    "testMatch": [
+      "**/tests/**/*.test.js"
+    ],
     "collectCoverageFrom": [
       "src/**/*.js",
       "!src/index.js"

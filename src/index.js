@@ -16,7 +16,8 @@ class IgitCLI {
     this.program
       .name('igit')
       .description('Unified CLI wrapper for Git, GitHub CLI, GitLab CLI, and Google\'s Repo tool')
-      .version('1.0.0');
+      .version('0.0.1')
+      .allowUnknownOption(true);
 
     this.program
       .command('list')
@@ -46,7 +47,9 @@ class IgitCLI {
     this.program
       .argument('[command]', 'Git command to execute')
       .argument('[args...]', 'Command arguments')
-      .action((command, args) => this.executeCommand(command, args));
+      .action((command, args) => {
+        this.executeCommand(command, args);
+      });
   }
 
   async listCommands() {
@@ -169,14 +172,11 @@ class IgitCLI {
       this.program.help();
       return;
     }
-
-    const spinner = ora(`Executing ${command}...`).start();
     
     try {
-      const result = await this.gitWrapper.executeCommand(command, args);
-      spinner.succeed(`Command executed successfully using ${result.tool}`);
+      await this.gitWrapper.executeCommand(command, args);
     } catch (error) {
-      spinner.fail(`Command failed: ${error.message}`);
+      console.error(`Command failed: ${error.message}`);
       process.exit(1);
     }
   }
