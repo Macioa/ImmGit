@@ -39,6 +39,11 @@ class IgitCLI {
       .action(() => this.showCustomOperations());
 
     this.program
+      .command('status')
+      .description('Check installation status of all tools')
+      .action(() => this.checkToolsStatus());
+
+    this.program
       .argument('[command]', 'Git command to execute')
       .argument('[args...]', 'Command arguments')
       .action((command, args) => this.executeCommand(command, args));
@@ -96,6 +101,29 @@ class IgitCLI {
     }
     
     console.log('');
+  }
+
+  async checkToolsStatus() {
+    const spinner = ora('Checking tool installation status...').start();
+    
+    try {
+      const status = await this.gitWrapper.checkAllToolsStatus();
+      spinner.succeed('Tool status check completed');
+      
+      console.log(chalk.bold.blue('\nTool Installation Status:\n'));
+      
+      Object.entries(status).forEach(([toolName, toolStatus]) => {
+        const icon = toolStatus.installed ? '✓' : '✗';
+        const color = toolStatus.installed ? chalk.green : chalk.red;
+        const statusText = toolStatus.installed ? 'Installed' : 'Not Installed';
+        
+        console.log(color(`${icon} ${toolName} (${toolStatus.executable}): ${statusText}`));
+      });
+      
+      console.log('');
+    } catch (error) {
+      spinner.fail(`Failed to check tool status: ${error.message}`);
+    }
   }
 
   async showToolHelp(tool) {

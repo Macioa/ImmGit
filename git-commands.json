@@ -2,6 +2,7 @@
   "git_tools": {
     "repo_tool": {
       "description": "Google's Repo tool (commonly used in Android development)",
+      "executable": "repo",
       "commands": [
         "init",
         "sync", 
@@ -18,10 +19,17 @@
         "rebase",
         "help"
       ],
-      "help_command": "repo --help"
+      "help_command": "repo --help",
+      "install_commands": [
+        "mkdir -p ~/.bin",
+        "curl https://storage.googleapis.com/git-repo-downloads/repo > ~/.bin/repo",
+        "chmod a+rx ~/.bin/repo",
+        "export PATH=\"$HOME/.bin:$PATH\""
+      ]
     },
     "git": {
       "description": "Core Git tool",
+      "executable": "git",
       "commands": [
         "add",
         "am",
@@ -59,10 +67,16 @@
         "submodule",
         "tag"
       ],
-      "help_command": "git help -a"
+      "help_command": "git help -a",
+      "install_commands": [
+        "brew install git",
+        "apt-get update && apt-get install -y git",
+        "yum install -y git"
+      ]
     },
     "github_cli": {
       "description": "GitHub CLI (gh)",
+      "executable": "gh",
       "command_structure": "gh <command> <subcommand>",
       "categories": {
         "auth": ["login", "logout", "refresh", "status"],
@@ -73,10 +87,17 @@
         "release": ["create", "delete", "download", "edit", "list", "upload", "view"],
         "workflow": ["list", "run", "view"]
       },
-      "help_command": "gh help"
+      "help_command": "gh help",
+      "install_commands": [
+        "brew install gh",
+        "curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg",
+        "echo \"deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main\" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null",
+        "sudo apt update && sudo apt install gh"
+      ]
     },
     "gitlab_cli": {
       "description": "GitLab CLI (glab)",
+      "executable": "glab",
       "commands": [
         "alias",
         "api",
@@ -107,7 +128,13 @@
         "variable",
         "version"
       ],
-      "note": "mr refers to merge requests"
+      "note": "mr refers to merge requests",
+      "install_commands": [
+        "brew install glab",
+        "curl -s https://api.github.com/repos/profclems/glab/releases/latest | grep browser_download_url | cut -d '\"' -f 4 | grep linux_amd64 | wget -qi -",
+        "tar -xzf glab_*_linux_amd64.tar.gz",
+        "sudo mv bin/glab /usr/local/bin"
+      ]
     }
   },
   "metadata": {
