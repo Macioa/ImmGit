@@ -1,0 +1,118 @@
+{
+  "git_tools": {
+    "repo_tool": {
+      "description": "Google's Repo tool (commonly used in Android development)",
+      "commands": [
+        "init",
+        "sync", 
+        "start",
+        "upload",
+        "forall",
+        "manifest",
+        "status",
+        "branches",
+        "diff",
+        "download",
+        "list",
+        "prune",
+        "rebase",
+        "help"
+      ],
+      "help_command": "repo --help"
+    },
+    "git": {
+      "description": "Core Git tool",
+      "commands": [
+        "add",
+        "am",
+        "archive",
+        "bisect",
+        "branch",
+        "bundle",
+        "checkout",
+        "cherry",
+        "cherry-pick",
+        "clean",
+        "clone",
+        "commit",
+        "describe",
+        "diff",
+        "fetch",
+        "format-patch",
+        "gc",
+        "grep",
+        "init",
+        "log",
+        "merge",
+        "mv",
+        "notes",
+        "pull",
+        "push",
+        "rebase",
+        "reset",
+        "restore",
+        "revert",
+        "rm",
+        "show",
+        "stash",
+        "status",
+        "submodule",
+        "tag"
+      ],
+      "help_command": "git help -a"
+    },
+    "github_cli": {
+      "description": "GitHub CLI (gh)",
+      "command_structure": "gh <command> <subcommand>",
+      "categories": {
+        "auth": ["login", "logout", "refresh", "status"],
+        "gist": ["clone", "create", "delete", "edit", "list", "view"],
+        "issue": ["list", "status", "create", "view", "close", "comment", "reopen", "transfer"],
+        "pr": ["checkout", "close", "comment", "create", "list", "merge", "ready", "reopen", "review", "status", "view"],
+        "repo": ["clone", "create", "fork", "list", "view", "archive", "delete", "deploy-key", "rename"],
+        "release": ["create", "delete", "download", "edit", "list", "upload", "view"],
+        "workflow": ["list", "run", "view"]
+      },
+      "help_command": "gh help"
+    },
+    "gitlab_cli": {
+      "description": "GitLab CLI (glab)",
+      "commands": [
+        "alias",
+        "api",
+        "auth",
+        "changelog",
+        "check-update",
+        "ci",
+        "cluster",
+        "completion",
+        "config",
+        "deploy-key",
+        "duo",
+        "incident",
+        "issue",
+        "iteration",
+        "job",
+        "label",
+        "mr",
+        "release",
+        "repo",
+        "schedule",
+        "securefile",
+        "snippet",
+        "ssh-key",
+        "stack",
+        "token",
+        "user",
+        "variable",
+        "version"
+      ],
+      "note": "mr refers to merge requests"
+    }
+  },
+  "metadata": {
+    "created": "2024",
+    "description": "Comprehensive list of subcommands for Google's Repo tool, standard Git, GitHub CLI (gh), and GitLab CLI (glab)",
+    "note": "For the most accurate and up-to-date command lists, use the respective help commands provided for each tool"
+  }
+}

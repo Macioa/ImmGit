@@ -1,0 +1,46 @@
+{
+  "name": "igit",
+  "version": "1.0.0",
+  "description": "A unified CLI wrapper for Git, GitHub CLI, GitLab CLI, and Google's Repo tool",
+  "main": "src/index.js",
+  "bin": {
+    "igit": "./bin/igit"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "jest",
+    "test:routing": "node tests/command-analyzer.js",
+    "lint": "eslint src/",
+    "dev": "node --watch src/index.js"
+  },
+  "keywords": [
+    "git",
+    "cli",
+    "wrapper",
+    "github",
+    "gitlab",
+    "repo"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "commander": "^11.1.0",
+    "chalk": "^4.1.2",
+    "ora": "^5.4.1"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "eslint": "^8.55.0"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": ["**/tests/**/*.test.js"],
+    "collectCoverageFrom": [
+      "src/**/*.js",
+      "!src/index.js"
+    ]
+  }
+}

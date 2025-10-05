@@ -1,0 +1,9 @@
+{
+  "git_tools_order": [
+    "git",
+    "github_cli", 
+    "gitlab_cli",
+    "repo_tool"
+  ],
+  "description": "git tool prioritization"
+}
