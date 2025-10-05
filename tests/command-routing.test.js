@@ -98,7 +98,7 @@ describe('Command Routing Tests', () => {
   describe('Command Building', () => {
     test('should build correct command args for git', () => {
       const args = gitWrapper.buildCommandArgs('git', 'add', ['file.txt']);
-      expect(args).toEqual(['add', 'file.txt']);
+      expect(args).toEqual(['git', 'add', 'file.txt']);
     });
 
     test('should build correct command args for GitHub CLI', () => {

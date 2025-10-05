@@ -1,4 +1,6 @@
 const { spawn, execSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
 const ConfigLoader = require('./config-loader');
 
 class GitWrapper {
@@ -9,13 +11,39 @@ class GitWrapper {
     
     // List of commands that will be overridden with custom operations
     this.overriddenCommands = [
+      'add',
+      'commit',
+      'branch',
+      'push',
+      'clone',
+      'pull',
+      'fetch',
+      'checkout',
+      'merge',
+      'rebase',
       'status',
-      'log'
+      'diff',
+      'reset',
+      'rm',
+      'grep'
     ];
     
     this.customOperations = {
+      'add': this.customAdd.bind(this),
+      'commit': this.customCommit.bind(this),
+      'branch': this.customBranch.bind(this),
+      'push': this.customPush.bind(this),
+      'clone': this.customClone.bind(this),
+      'pull': this.customPull.bind(this),
+      'fetch': this.customFetch.bind(this),
+      'checkout': this.customCheckout.bind(this),
+      'merge': this.customMerge.bind(this),
+      'rebase': this.customRebase.bind(this),
       'status': this.customStatus.bind(this),
-      'log': this.customLog.bind(this)
+      'diff': this.customDiff.bind(this),
+      'reset': this.customReset.bind(this),
+      'rm': this.customRm.bind(this),
+      'grep': this.customGrep.bind(this)
     };
   }
 
@@ -119,21 +147,403 @@ class GitWrapper {
     return await customHandler(args);
   }
 
+  // Submodule detection and management
+  hasSubmodules() {
+    try {
+      const gitmodulesPath = path.join(process.cwd(), '.gitmodules');
+      return fs.existsSync(gitmodulesPath);
+    } catch (error) {
+      return false;
+    }
+  }
+
+  getSubmodules() {
+    if (!this.hasSubmodules()) {
+      return [];
+    }
+
+    try {
+      const gitmodulesPath = path.join(process.cwd(), '.gitmodules');
+      const content = fs.readFileSync(gitmodulesPath, 'utf8');
+      const submodules = [];
+      
+      const lines = content.split('\n');
+      let currentSubmodule = {};
+      
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (trimmed.startsWith('[submodule')) {
+          if (Object.keys(currentSubmodule).length > 0 && currentSubmodule.path && currentSubmodule.url) {
+            submodules.push(currentSubmodule);
+          }
+          currentSubmodule = {};
+        } else if (trimmed.startsWith('path = ')) {
+          currentSubmodule.path = trimmed.substring(7);
+        } else if (trimmed.startsWith('url = ')) {
+          currentSubmodule.url = trimmed.substring(6);
+        }
+      }
+      
+      if (Object.keys(currentSubmodule).length > 0 && currentSubmodule.path && currentSubmodule.url) {
+        submodules.push(currentSubmodule);
+      }
+      
+      return submodules;
+    } catch (error) {
+      return [];
+    }
+  }
+
+  adjustArgsForSubmodule(submodulePath, args) {
+    return args.map(arg => {
+      if (arg.startsWith(submodulePath + '/')) {
+        return arg.substring(submodulePath.length + 1);
+      }
+      return arg;
+    });
+  }
+
+  async executeInSubmodule(submodulePath, command, args) {
+    const adjustedArgs = this.adjustArgsForSubmodule(submodulePath, args);
+    const originalCwd = process.cwd();
+    
+    try {
+      process.chdir(path.join(originalCwd, submodulePath));
+      return await this.runToolCommand('git', command, adjustedArgs);
+    } finally {
+      process.chdir(originalCwd);
+    }
+  }
+
   // Custom operation handlers
+  async customAdd(args) {
+    console.log('➕ Custom Add Operation');
+    console.log('📁 Submodule-aware git add...');
+    
+    if (this.hasSubmodules()) {
+      console.log('📁 Submodules detected, executing in submodules first...');
+      const submodules = this.getSubmodules();
+      
+      for (const submodule of submodules) {
+        console.log(`  📂 Processing submodule: ${submodule.path}`);
+        try {
+          await this.executeInSubmodule(submodule.path, 'add', args);
+        } catch (error) {
+          console.warn(`    ⚠️  Failed to execute in submodule ${submodule.path}: ${error.message}`);
+        }
+      }
+      
+      console.log('📁 Executing in main repository...');
+    }
+    
+    return this.runToolCommand('git', 'add', args);
+  }
+
+  async customCommit(args) {
+    console.log('💾 Custom Commit Operation');
+    console.log('📁 Submodule-aware git commit...');
+    
+    if (this.hasSubmodules()) {
+      console.log('📁 Submodules detected, executing in submodules first...');
+      const submodules = this.getSubmodules();
+      
+      for (const submodule of submodules) {
+        console.log(`  📂 Processing submodule: ${submodule.path}`);
+        try {
+          await this.executeInSubmodule(submodule.path, 'commit', args);
+        } catch (error) {
+          console.warn(`    ⚠️  Failed to execute in submodule ${submodule.path}: ${error.message}`);
+        }
+      }
+      
+      console.log('📁 Executing in main repository...');
+    }
+    
+    return this.runToolCommand('git', 'commit', args);
+  }
+
+  async customBranch(args) {
+    console.log('🌿 Custom Branch Operation');
+    console.log('📁 Submodule-aware git branch...');
+    
+    if (this.hasSubmodules()) {
+      console.log('📁 Submodules detected, executing in submodules first...');
+      const submodules = this.getSubmodules();
+      
+      for (const submodule of submodules) {
+        console.log(`  📂 Processing submodule: ${submodule.path}`);
+        try {
+          await this.executeInSubmodule(submodule.path, 'branch', args);
+        } catch (error) {
+          console.warn(`    ⚠️  Failed to execute in submodule ${submodule.path}: ${error.message}`);
+        }
+      }
+      
+      console.log('📁 Executing in main repository...');
+    }
+    
+    return this.runToolCommand('git', 'branch', args);
+  }
+
+  async customPush(args) {
+    console.log('⬆️  Custom Push Operation');
+    console.log('📁 Submodule-aware git push...');
+    
+    if (this.hasSubmodules()) {
+      console.log('📁 Submodules detected, executing in submodules first...');
+      const submodules = this.getSubmodules();
+      
+      for (const submodule of submodules) {
+        console.log(`  📂 Processing submodule: ${submodule.path}`);
+        try {
+          await this.executeInSubmodule(submodule.path, 'push', args);
+        } catch (error) {
+          console.warn(`    ⚠️  Failed to execute in submodule ${submodule.path}: ${error.message}`);
+        }
+      }
+      
+      console.log('📁 Executing in main repository...');
+    }
+    
+    return this.runToolCommand('git', 'push', args);
+  }
+
+  async customClone(args) {
+    console.log('📥 Custom Clone Operation');
+    console.log('📁 Submodule-aware git clone...');
+    
+    // Clone operations typically don't need submodule processing
+    return this.runToolCommand('git', 'clone', args);
+  }
+
+  async customPull(args) {
+    console.log('⬇️  Custom Pull Operation');
+    console.log('📁 Submodule-aware git pull...');
+    
+    if (this.hasSubmodules()) {
+      console.log('📁 Submodules detected, executing in submodules first...');
+      const submodules = this.getSubmodules();
+      
+      for (const submodule of submodules) {
+        console.log(`  📂 Processing submodule: ${submodule.path}`);
+        try {
+          await this.executeInSubmodule(submodule.path, 'pull', args);
+        } catch (error) {
+          console.warn(`    ⚠️  Failed to execute in submodule ${submodule.path}: ${error.message}`);
+        }
+      }
+      
+      console.log('📁 Executing in main repository...');
+    }
+    
+    return this.runToolCommand('git', 'pull', args);
+  }
+
+  async customFetch(args) {
+    console.log('📡 Custom Fetch Operation');
+    console.log('📁 Submodule-aware git fetch...');
+    
+    if (this.hasSubmodules()) {
+      console.log('📁 Submodules detected, executing in submodules first...');
+      const submodules = this.getSubmodules();
+      
+      for (const submodule of submodules) {
+        console.log(`  📂 Processing submodule: ${submodule.path}`);
+        try {
+          await this.executeInSubmodule(submodule.path, 'fetch', args);
+        } catch (error) {
+          console.warn(`    ⚠️  Failed to execute in submodule ${submodule.path}: ${error.message}`);
+        }
+      }
+      
+      console.log('📁 Executing in main repository...');
+    }
+    
+    return this.runToolCommand('git', 'fetch', args);
+  }
+
+  async customCheckout(args) {
+    console.log('🔄 Custom Checkout Operation');
+    console.log('📁 Submodule-aware git checkout...');
+    
+    if (this.hasSubmodules()) {
+      console.log('📁 Submodules detected, executing in submodules first...');
+      const submodules = this.getSubmodules();
+      
+      for (const submodule of submodules) {
+        console.log(`  📂 Processing submodule: ${submodule.path}`);
+        try {
+          await this.executeInSubmodule(submodule.path, 'checkout', args);
+        } catch (error) {
+          console.warn(`    ⚠️  Failed to execute in submodule ${submodule.path}: ${error.message}`);
+        }
+      }
+      
+      console.log('📁 Executing in main repository...');
+    }
+    
+    return this.runToolCommand('git', 'checkout', args);
+  }
+
+  async customMerge(args) {
+    console.log('🔀 Custom Merge Operation');
+    console.log('📁 Submodule-aware git merge...');
+    
+    if (this.hasSubmodules()) {
+      console.log('📁 Submodules detected, executing in submodules first...');
+      const submodules = this.getSubmodules();
+      
+      for (const submodule of submodules) {
+        console.log(`  📂 Processing submodule: ${submodule.path}`);
+        try {
+          await this.executeInSubmodule(submodule.path, 'merge', args);
+        } catch (error) {
+          console.warn(`    ⚠️  Failed to execute in submodule ${submodule.path}: ${error.message}`);
+        }
+      }
+      
+      console.log('📁 Executing in main repository...');
+    }
+    
+    return this.runToolCommand('git', 'merge', args);
+  }
+
+  async customRebase(args) {
+    console.log('🎯 Custom Rebase Operation');
+    console.log('📁 Submodule-aware git rebase...');
+    
+    if (this.hasSubmodules()) {
+      console.log('📁 Submodules detected, executing in submodules first...');
+      const submodules = this.getSubmodules();
+      
+      for (const submodule of submodules) {
+        console.log(`  📂 Processing submodule: ${submodule.path}`);
+        try {
+          await this.executeInSubmodule(submodule.path, 'rebase', args);
+        } catch (error) {
+          console.warn(`    ⚠️  Failed to execute in submodule ${submodule.path}: ${error.message}`);
+        }
+      }
+      
+      console.log('📁 Executing in main repository...');
+    }
+    
+    return this.runToolCommand('git', 'rebase', args);
+  }
+
   async customStatus(args) {
     console.log('🔍 Custom Status Operation');
-    console.log('📊 Enhanced git status with additional information...');
+    console.log('📁 Submodule-aware git status...');
     
-    // Execute original git status with custom enhancements
+    if (this.hasSubmodules()) {
+      console.log('📁 Submodules detected, executing in submodules first...');
+      const submodules = this.getSubmodules();
+      
+      for (const submodule of submodules) {
+        console.log(`  📂 Processing submodule: ${submodule.path}`);
+        try {
+          await this.executeInSubmodule(submodule.path, 'status', args);
+        } catch (error) {
+          console.warn(`    ⚠️  Failed to execute in submodule ${submodule.path}: ${error.message}`);
+        }
+      }
+      
+      console.log('📁 Executing in main repository...');
+    }
+    
     return this.runToolCommand('git', 'status', args);
   }
 
-  async customLog(args) {
-    console.log('📜 Custom Log Operation');
-    console.log('🎨 Enhanced git log with better formatting...');
+  async customDiff(args) {
+    console.log('📊 Custom Diff Operation');
+    console.log('📁 Submodule-aware git diff...');
     
-    // Execute original git log with custom enhancements
-    return this.runToolCommand('git', 'log', args);
+    if (this.hasSubmodules()) {
+      console.log('📁 Submodules detected, executing in submodules first...');
+      const submodules = this.getSubmodules();
+      
+      for (const submodule of submodules) {
+        console.log(`  📂 Processing submodule: ${submodule.path}`);
+        try {
+          await this.executeInSubmodule(submodule.path, 'diff', args);
+        } catch (error) {
+          console.warn(`    ⚠️  Failed to execute in submodule ${submodule.path}: ${error.message}`);
+        }
+      }
+      
+      console.log('📁 Executing in main repository...');
+    }
+    
+    return this.runToolCommand('git', 'diff', args);
+  }
+
+  async customReset(args) {
+    console.log('🔄 Custom Reset Operation');
+    console.log('📁 Submodule-aware git reset...');
+    
+    if (this.hasSubmodules()) {
+      console.log('📁 Submodules detected, executing in submodules first...');
+      const submodules = this.getSubmodules();
+      
+      for (const submodule of submodules) {
+        console.log(`  📂 Processing submodule: ${submodule.path}`);
+        try {
+          await this.executeInSubmodule(submodule.path, 'reset', args);
+        } catch (error) {
+          console.warn(`    ⚠️  Failed to execute in submodule ${submodule.path}: ${error.message}`);
+        }
+      }
+      
+      console.log('📁 Executing in main repository...');
+    }
+    
+    return this.runToolCommand('git', 'reset', args);
+  }
+
+  async customRm(args) {
+    console.log('🗑️  Custom Rm Operation');
+    console.log('📁 Submodule-aware git rm...');
+    
+    if (this.hasSubmodules()) {
+      console.log('📁 Submodules detected, executing in submodules first...');
+      const submodules = this.getSubmodules();
+      
+      for (const submodule of submodules) {
+        console.log(`  📂 Processing submodule: ${submodule.path}`);
+        try {
+          await this.executeInSubmodule(submodule.path, 'rm', args);
+        } catch (error) {
+          console.warn(`    ⚠️  Failed to execute in submodule ${submodule.path}: ${error.message}`);
+        }
+      }
+      
+      console.log('📁 Executing in main repository...');
+    }
+    
+    return this.runToolCommand('git', 'rm', args);
+  }
+
+  async customGrep(args) {
+    console.log('🔍 Custom Grep Operation');
+    console.log('📁 Submodule-aware git grep...');
+    
+    if (this.hasSubmodules()) {
+      console.log('📁 Submodules detected, executing in submodules first...');
+      const submodules = this.getSubmodules();
+      
+      for (const submodule of submodules) {
+        console.log(`  📂 Processing submodule: ${submodule.path}`);
+        try {
+          await this.executeInSubmodule(submodule.path, 'grep', args);
+        } catch (error) {
+          console.warn(`    ⚠️  Failed to execute in submodule ${submodule.path}: ${error.message}`);
+        }
+      }
+      
+      console.log('📁 Executing in main repository...');
+    }
+    
+    return this.runToolCommand('git', 'grep', args);
   }
 
   // Get list of overridden commands
