@@ -9,7 +9,6 @@ class GitWrapper {
     this.toolPriority = this.configLoader.getToolPriority();
     this.customCommands = this.configLoader.getAllCustomCommands();
     
-    // List of commands that will be overridden with custom operations
     this.overriddenCommands = [
       'add',
       'commit',
@@ -79,7 +78,6 @@ class GitWrapper {
       throw new Error(`Tool not found: ${toolName}`);
     }
 
-    // Verify tool is installed before executing command
     await this.verifyAndInstallTool(toolName);
 
     const commandArgs = this.buildCommandArgs(toolName, command, args);
@@ -129,13 +127,11 @@ class GitWrapper {
     return this.toolPriority;
   }
 
-  // Check if a command has a custom operation
   hasCustomOperation(command) {
     return this.overriddenCommands.includes(command) && 
            Object.prototype.hasOwnProperty.call(this.customOperations, command);
   }
 
-  // Execute custom operation
   async executeCustomOperation(command, args) {
     const customHandler = this.customOperations[command];
     if (!customHandler) {
@@ -145,7 +141,6 @@ class GitWrapper {
     return await customHandler(args);
   }
 
-  // Submodule detection and management
   hasSubmodules() {
     try {
       const gitmodulesPath = path.join(process.cwd(), '.gitmodules');
@@ -201,6 +196,30 @@ class GitWrapper {
     });
   }
 
+  async submoduleHasChanges(submodulePath) {
+    const originalCwd = process.cwd();
+    
+    try {
+      process.chdir(path.join(originalCwd, submodulePath));
+      
+      const { execSync } = require('child_process');
+      
+      try {
+        const stagedOutput = execSync('git diff --cached --quiet', { encoding: 'utf8' });
+        const hasStaged = execSync('git diff --cached --name-only', { encoding: 'utf8' }).trim() !== '';
+        
+        const unstagedOutput = execSync('git diff --quiet', { encoding: 'utf8' });
+        const hasUnstaged = execSync('git diff --name-only', { encoding: 'utf8' }).trim() !== '';
+        
+        return hasStaged || hasUnstaged;
+      } catch (error) {
+        return true;
+      }
+    } finally {
+      process.chdir(originalCwd);
+    }
+  }
+
   async executeInSubmodule(submodulePath, command, args) {
     const adjustedArgs = this.adjustArgsForSubmodule(submodulePath, args);
     const originalCwd = process.cwd();
@@ -213,14 +232,19 @@ class GitWrapper {
     }
   }
 
-  // Custom operation handlers
   async customAdd(args) {
     if (this.hasSubmodules()) {
       const submodules = this.getSubmodules();
       
       for (const submodule of submodules) {
         try {
-          await this.executeInSubmodule(submodule.path, 'add', args);
+          const hasSubmoduleFiles = args.length === 0 || args.some(arg => 
+            arg.startsWith(submodule.path + '/') || arg === '.' || arg === '-A' || arg === '--all'
+          );
+          
+          if (hasSubmoduleFiles) {
+            await this.executeInSubmodule(submodule.path, 'add', args);
+          }
         } catch (error) {
           console.warn(`Failed to execute in submodule ${submodule.path}: ${error.message}`);
         }
@@ -236,7 +260,10 @@ class GitWrapper {
       
       for (const submodule of submodules) {
         try {
-          await this.executeInSubmodule(submodule.path, 'commit', args);
+          const hasChanges = await this.submoduleHasChanges(submodule.path);
+          if (hasChanges) {
+            await this.executeInSubmodule(submodule.path, 'commit', args);
+          }
         } catch (error) {
           console.warn(`Failed to execute in submodule ${submodule.path}: ${error.message}`);
         }
@@ -442,17 +469,14 @@ class GitWrapper {
     return this.runToolCommand('git', 'grep', args);
   }
 
-  // Get list of overridden commands
   getOverriddenCommands() {
     return this.overriddenCommands;
   }
 
-  // Get list of custom operations
   getCustomOperations() {
     return Object.keys(this.customOperations);
   }
 
-  // Check installation status of all tools
   async checkAllToolsStatus() {
     const status = {};
     
@@ -466,7 +490,6 @@ class GitWrapper {
     return status;
   }
 
-  // Verify if a tool is installed
   isToolInstalled(toolName) {
     try {
       const executable = this.getToolExecutable(toolName);
@@ -477,17 +500,14 @@ class GitWrapper {
     }
   }
 
-  // Get the executable name for a tool
   getToolExecutable(toolName) {
     const toolInfo = this.configLoader.getToolInfo(toolName);
     return toolInfo?.executable || toolName;
   }
 
-  // Install a tool using the appropriate package manager
   async installTool(toolName) {
     const installCommands = this.getInstallCommands(toolName);
     
-    // For repo_tool, we need to run commands sequentially
     if (toolName === 'repo_tool') {
       try {
         console.log(`Installing ${toolName} using sequential commands`);
@@ -501,7 +521,6 @@ class GitWrapper {
       }
     }
     
-    // For other tools, try each installation method
     for (const command of installCommands) {
       try {
         console.log(`Installing ${toolName} using: ${command}`);
@@ -516,7 +535,6 @@ class GitWrapper {
     throw new Error(`Failed to install ${toolName} with any available method`);
   }
 
-  // Get installation commands for each tool
   getInstallCommands(toolName) {
     const toolInfo = this.configLoader.getToolInfo(toolName);
     
@@ -524,17 +542,14 @@ class GitWrapper {
       return toolInfo.install_commands;
     }
     
-    // Fallback installation commands
     return [`brew install ${toolName}`, `apt-get install -y ${toolName}`];
   }
 
-  // Verify tool is installed and install if missing
   async verifyAndInstallTool(toolName) {
     if (!this.isToolInstalled(toolName)) {
       console.log(`Tool '${toolName}' is not installed. Attempting to install...`);
       await this.installTool(toolName);
       
-      // Verify installation was successful
       if (!this.isToolInstalled(toolName)) {
         throw new Error(`Failed to install ${toolName}. Please install manually.`);
       }

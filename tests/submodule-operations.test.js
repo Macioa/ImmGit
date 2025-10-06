@@ -8,7 +8,6 @@ describe('Submodule Operations Tests', () => {
   let tempDir;
   let originalCwd;
 
-  // Helper function to normalize paths for comparison
   const normalizePath = (p) => {
     return path.resolve(p).replace(/^\/private/, '');
   };
@@ -126,11 +125,9 @@ describe('Submodule Operations Tests', () => {
 
   describe('Submodule Command Execution', () => {
     test('should execute commands in submodule directory', async () => {
-      // Mock the runToolCommand method to avoid actual git execution
       const mockRunToolCommand = jest.spyOn(gitWrapper, 'runToolCommand');
       mockRunToolCommand.mockResolvedValue({ tool: 'git', command: 'status', code: 0 });
 
-      // Create submodule directory structure
       const submodulePath = 'test-submodule';
       fs.mkdirSync(submodulePath, { recursive: true });
 
@@ -139,7 +136,6 @@ describe('Submodule Operations Tests', () => {
       expect(mockRunToolCommand).toHaveBeenCalledWith('git', 'status', ['--short']);
       expect(result).toEqual({ tool: 'git', command: 'status', code: 0 });
 
-      // Verify we're back in the original directory
       expect(normalizePath(process.cwd())).toBe(normalizePath(tempDir));
 
       mockRunToolCommand.mockRestore();
@@ -155,7 +151,6 @@ describe('Submodule Operations Tests', () => {
       await expect(gitWrapper.executeInSubmodule(submodulePath, 'status', []))
         .rejects.toThrow('Git command failed');
 
-      // Verify we're still back in the original directory
       expect(normalizePath(process.cwd())).toBe(normalizePath(tempDir));
 
       mockRunToolCommand.mockRestore();
@@ -179,7 +174,6 @@ describe('Submodule Operations Tests', () => {
 
   describe('Custom Operations with Submodules', () => {
     test('should execute custom status in submodules first, then main repo', async () => {
-      // Setup submodules
       const gitmodulesContent = `[submodule "sub1"]
 	path = sub1
 	url = https://github.com/user/sub1.git
@@ -192,21 +186,17 @@ describe('Submodule Operations Tests', () => {
       fs.mkdirSync('sub1', { recursive: true });
       fs.mkdirSync('sub2', { recursive: true });
 
-      // Mock the runToolCommand method
       const mockRunToolCommand = jest.spyOn(gitWrapper, 'runToolCommand');
       mockRunToolCommand.mockResolvedValue({ tool: 'git', command: 'status', code: 0 });
 
-      // Mock console methods to capture output
       const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
       const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation();
 
       const result = await gitWrapper.customStatus(['--short']);
 
-      // Verify submodule status was called for each submodule
       expect(mockRunToolCommand).toHaveBeenCalledWith('git', 'status', ['--short']);
-      expect(mockRunToolCommand).toHaveBeenCalledTimes(3); // 2 submodules + 1 main repo
+      expect(mockRunToolCommand).toHaveBeenCalledTimes(3);
 
-      // Verify no custom console output (we removed all custom messages)
       expect(consoleSpy).not.toHaveBeenCalledWith('🔍 Custom Status Operation');
       expect(consoleSpy).not.toHaveBeenCalledWith('📁 Submodule-aware git status...');
       expect(consoleSpy).not.toHaveBeenCalledWith('📁 Submodules detected, executing in submodules first...');
@@ -217,7 +207,6 @@ describe('Submodule Operations Tests', () => {
     });
 
     test('should execute custom add in submodules first, then main repo', async () => {
-      // Setup submodules
       const gitmodulesContent = `[submodule "sub1"]
 	path = sub1
 	url = https://github.com/user/sub1.git`;
@@ -225,20 +214,16 @@ describe('Submodule Operations Tests', () => {
       fs.writeFileSync('.gitmodules', gitmodulesContent);
       fs.mkdirSync('sub1', { recursive: true });
 
-      // Mock the runToolCommand method
       const mockRunToolCommand = jest.spyOn(gitWrapper, 'runToolCommand');
       mockRunToolCommand.mockResolvedValue({ tool: 'git', command: 'add', code: 0 });
 
-      // Mock console methods to capture output
       const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
 
-      const result = await gitWrapper.customAdd(['file.txt']);
+      const result = await gitWrapper.customAdd(['.']);
 
-      // Verify submodule add was called
-      expect(mockRunToolCommand).toHaveBeenCalledWith('git', 'add', ['file.txt']);
-      expect(mockRunToolCommand).toHaveBeenCalledTimes(2); // 1 submodule + 1 main repo
+      expect(mockRunToolCommand).toHaveBeenCalledWith('git', 'add', ['.']);
+      expect(mockRunToolCommand).toHaveBeenCalledTimes(2);
 
-      // Verify no custom console output (we removed all custom messages)
       expect(consoleSpy).not.toHaveBeenCalledWith('➕ Custom Add Operation');
       expect(consoleSpy).not.toHaveBeenCalledWith('📁 Submodule-aware git add...');
 
@@ -247,7 +232,6 @@ describe('Submodule Operations Tests', () => {
     });
 
     test('should handle submodule command failures gracefully', async () => {
-      // Setup submodules
       const gitmodulesContent = `[submodule "failing-sub"]
 	path = failing-sub
 	url = https://github.com/user/failing-sub.git`;
@@ -255,19 +239,16 @@ describe('Submodule Operations Tests', () => {
       fs.writeFileSync('.gitmodules', gitmodulesContent);
       fs.mkdirSync('failing-sub', { recursive: true });
 
-      // Mock the runToolCommand method to fail for submodule but succeed for main
       const mockRunToolCommand = jest.spyOn(gitWrapper, 'runToolCommand');
       mockRunToolCommand
-        .mockRejectedValueOnce(new Error('Submodule command failed')) // First call (submodule) fails
-        .mockResolvedValueOnce({ tool: 'git', command: 'status', code: 0 }); // Second call (main) succeeds
+        .mockRejectedValueOnce(new Error('Submodule command failed'))
+        .mockResolvedValueOnce({ tool: 'git', command: 'status', code: 0 });
 
-      // Mock console methods to capture output
       const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
       const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation();
 
       const result = await gitWrapper.customStatus([]);
 
-      // Should still succeed because main repo command succeeds
       expect(result).toEqual({ tool: 'git', command: 'status', code: 0 });
       expect(consoleWarnSpy).toHaveBeenCalledWith('Failed to execute in submodule failing-sub: Submodule command failed');
 
@@ -277,22 +258,17 @@ describe('Submodule Operations Tests', () => {
     });
 
     test('should execute standard operation when no submodules exist', async () => {
-      // No .gitmodules file, so no submodules
 
-      // Mock the runToolCommand method
       const mockRunToolCommand = jest.spyOn(gitWrapper, 'runToolCommand');
       mockRunToolCommand.mockResolvedValue({ tool: 'git', command: 'status', code: 0 });
 
-      // Mock console methods to capture output
       const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
 
       const result = await gitWrapper.customStatus(['--porcelain']);
 
-      // Should only call once for main repo
       expect(mockRunToolCommand).toHaveBeenCalledTimes(1);
       expect(mockRunToolCommand).toHaveBeenCalledWith('git', 'status', ['--porcelain']);
 
-      // Should not mention submodules
       expect(consoleSpy).not.toHaveBeenCalledWith('📁 Submodules detected, executing in submodules first...');
 
       mockRunToolCommand.mockRestore();
@@ -302,24 +278,20 @@ describe('Submodule Operations Tests', () => {
 
   describe('Edge Cases', () => {
     test('should handle missing submodule directories', async () => {
-      // Setup submodules but don't create the directories
       const gitmodulesContent = `[submodule "missing-sub"]
 	path = missing-sub
 	url = https://github.com/user/missing-sub.git`;
 
       fs.writeFileSync('.gitmodules', gitmodulesContent);
 
-      // Mock the runToolCommand method
       const mockRunToolCommand = jest.spyOn(gitWrapper, 'runToolCommand');
       mockRunToolCommand.mockResolvedValue({ tool: 'git', command: 'status', code: 0 });
 
-      // Mock console methods to capture output
       const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
       const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation();
 
       const result = await gitWrapper.customStatus([]);
 
-      // Should warn about missing directory but continue
       expect(consoleWarnSpy).toHaveBeenCalled();
       expect(result).toEqual({ tool: 'git', command: 'status', code: 0 });
 
@@ -329,7 +301,6 @@ describe('Submodule Operations Tests', () => {
     });
 
     test('should handle filesystem errors gracefully', () => {
-      // Mock fs.existsSync to throw an error
       const originalExistsSync = fs.existsSync;
       fs.existsSync = jest.fn(() => {
         throw new Error('Filesystem error');
@@ -343,7 +314,6 @@ describe('Submodule Operations Tests', () => {
     test('should handle .gitmodules read errors gracefully', () => {
       fs.writeFileSync('.gitmodules', 'content');
 
-      // Mock fs.readFileSync to throw an error
       const originalReadFileSync = fs.readFileSync;
       fs.readFileSync = jest.fn(() => {
         throw new Error('Read error');

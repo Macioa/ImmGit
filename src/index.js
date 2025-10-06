@@ -40,7 +40,7 @@ class IgitCLI {
       .action(() => this.showCustomOperations());
 
     this.program
-      .command('status')
+      .command('tools-status')
       .description('Check installation status of all tools')
       .action(() => this.checkToolsStatus());
 
