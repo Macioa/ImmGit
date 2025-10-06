@@ -9,8 +9,12 @@
   "scripts": {
     "start": "node src/index.js",
     "test": "jest",
+    "test:unit": "jest --testPathPattern='(config-loader|git-wrapper|index)'",
+    "test:integration": "jest --testPathPattern='command-routing-integration'",
+    "test:submodules": "jest --testPathPattern='submodule-workflows'",
+    "test:status": "jest --testPathPattern='status-help-version'",
+    "test:utilities": "jest --testPathPattern='utility-installation'",
     "test:analyze": "node tests/command-analyzer.js",
-    "test:integration": "jest --testPathPattern='(submodule-commands|detailed-output)'",
     "test:all": "npm test && npm run test:analyze",
     "lint": "eslint src/",
     "lint:fix": "eslint src/ --fix",

@@ -15,3 +15,7 @@
 - git-commands.json - Supported git commands configuration
 - config.json - Tool configuration
 - tests/ - Test files for various components
+
+# Testing
+- Use 'npm test' to run tests
+- Do not use mocks in tests
