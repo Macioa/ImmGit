@@ -44,6 +44,17 @@ class IgitCLI {
       .description('Check installation status of all tools')
       .action(() => this.checkToolsStatus());
 
+
+    this.program
+      .command('version')
+      .description('Show versions of all installed git tools')
+      .action(() => this.showAllToolVersions());
+
+    this.program
+      .command('help')
+      .description('Show help for all installed git tools')
+      .action(() => this.showAllToolHelp());
+
     this.program
       .argument('[command]', 'Git command to execute')
       .argument('[args...]', 'Command arguments')
@@ -126,6 +137,82 @@ class IgitCLI {
       console.log('');
     } catch (error) {
       spinner.fail(`Failed to check tool status: ${error.message}`);
+    }
+  }
+
+
+  async showAllToolVersions() {
+    const spinner = ora('Getting tool versions...').start();
+    
+    try {
+      const versions = await this.gitWrapper.getAllToolVersions();
+      spinner.succeed('Version check completed');
+      
+      console.log(chalk.bold.blue('\nGit Tools Versions:\n'));
+      
+      // Add igit version first
+      console.log(chalk.green(`✓ igit:`));
+      console.log(chalk.white(`  ${this.program.version()}`));
+      console.log('');
+      
+      if (Object.keys(versions).length === 0) {
+        console.log(chalk.yellow('No git tools are currently installed.'));
+        return;
+      }
+      
+      Object.entries(versions).forEach(([toolName, version]) => {
+        console.log(chalk.green(`✓ ${toolName}:`));
+        console.log(chalk.white(`  ${version}`));
+        console.log('');
+      });
+    } catch (error) {
+      spinner.fail(`Failed to get versions: ${error.message}`);
+    }
+  }
+
+  async showAllToolHelp() {
+    const spinner = ora('Getting help for all tools...').start();
+    
+    try {
+      const status = await this.gitWrapper.getAllToolStatus();
+      const installedTools = Object.entries(status).filter(([_, toolStatus]) => toolStatus.installed);
+      
+      spinner.succeed('Help information retrieved');
+      
+      console.log(chalk.bold.blue('\nGit Tools Help:\n'));
+      console.log(chalk.gray('(supports all commands from the following utilities:)\n'));
+      
+      if (installedTools.length === 0) {
+        console.log(chalk.yellow('No git tools are currently installed.'));
+        return;
+      }
+      
+      for (const [toolName, toolStatus] of installedTools) {
+        const toolInfo = this.gitWrapper.configLoader.getToolInfo(toolName);
+        
+        console.log(chalk.green.bold(`${toolName}:`));
+        console.log(chalk.white(toolStatus.description));
+        
+        if (toolInfo?.help_command) {
+          console.log(chalk.gray(`Run: ${toolInfo.help_command}`));
+        }
+        
+        if (toolInfo?.commands) {
+          console.log(chalk.yellow('Available commands:'));
+          console.log(chalk.white(toolInfo.commands.join(', ')));
+        }
+        
+        if (toolInfo?.categories) {
+          console.log(chalk.yellow('Available categories:'));
+          Object.entries(toolInfo.categories).forEach(([category, commands]) => {
+            console.log(chalk.white(`  ${category}: ${commands.join(', ')}`));
+          });
+        }
+        
+        console.log('');
+      }
+    } catch (error) {
+      spinner.fail(`Failed to get help: ${error.message}`);
     }
   }
 

@@ -1,0 +1,17 @@
+# Usage
+- This tool should support all standard commands in git-commands.json
+- Should apply applicable commands to submodules first when they exist
+
+# Patterns
+- Avoid custom logging, only display output from processed commands
+- When applying commands to submodules log the submodule before the output
+- Prioritize minimal, reusable code
+
+# Project Structure
+- bin/igit - Main executable script
+- src/index.js - Entry point and command routing
+- src/git-wrapper.js - Git command execution and submodule handling
+- src/config-loader.js - Prioritization for shared commands
+- git-commands.json - Supported git commands configuration
+- config.json - Tool configuration
+- tests/ - Test files for various components

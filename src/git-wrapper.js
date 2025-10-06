@@ -1,6 +1,7 @@
 const { spawn, execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const chalk = require('chalk');
 const ConfigLoader = require('./config-loader');
 
 class GitWrapper {
@@ -226,7 +227,11 @@ class GitWrapper {
     
     try {
       process.chdir(path.join(originalCwd, submodulePath));
+      console.log(chalk.cyan(`[${submodulePath}]`));
       return await this.runToolCommand('git', command, adjustedArgs);
+    } catch (error) {
+      console.warn(chalk.yellow(`Warning: ${error.message}`));
+      return { tool: 'git', command, code: 0 }; // Return success to continue processing
     } finally {
       process.chdir(originalCwd);
     }
@@ -251,7 +256,20 @@ class GitWrapper {
       }
     }
     
-    return this.runToolCommand('git', 'add', args);
+    // Filter out submodule paths from main repository arguments
+    const mainRepoArgs = args.filter(arg => {
+      if (arg === '.' || arg === '-A' || arg === '--all') {
+        return true; // Keep these special arguments
+      }
+      return !this.getSubmodules().some(submodule => arg.startsWith(submodule.path + '/'));
+    });
+    
+    // Only run main repository command if there are arguments left or if it's a general add
+    if (mainRepoArgs.length > 0 || args.length === 0 || args.includes('.') || args.includes('-A') || args.includes('--all')) {
+      return this.runToolCommand('git', 'add', mainRepoArgs);
+    }
+    
+    return { tool: 'git', command: 'add', code: 0 };
   }
 
   async customCommit(args) {
@@ -556,6 +574,64 @@ class GitWrapper {
       
       console.log(`Successfully installed ${toolName}`);
     }
+  }
+
+  async getToolVersion(toolName) {
+    if (!this.isToolInstalled(toolName)) {
+      return null;
+    }
+
+    try {
+      const executable = this.getToolExecutable(toolName);
+      const versionCommand = this.getVersionCommand(toolName);
+      const output = execSync(`${executable} ${versionCommand}`, { 
+        encoding: 'utf8',
+        stdio: ['pipe', 'pipe', 'pipe']
+      });
+      return output.trim();
+    } catch (error) {
+      return 'Version unavailable';
+    }
+  }
+
+  getVersionCommand(toolName) {
+    const versionCommands = {
+      'git': '--version',
+      'github_cli': '--version',
+      'gitlab_cli': '--version',
+      'repo_tool': '--version'
+    };
+    return versionCommands[toolName] || '--version';
+  }
+
+  async getAllToolVersions() {
+    const versions = {};
+    
+    for (const toolName of this.toolPriority) {
+      if (this.isToolInstalled(toolName)) {
+        versions[toolName] = await this.getToolVersion(toolName);
+      }
+    }
+    
+    return versions;
+  }
+
+  async getAllToolStatus() {
+    const status = {};
+    
+    for (const toolName of this.toolPriority) {
+      const toolInfo = this.configLoader.getToolInfo(toolName);
+      const installed = this.isToolInstalled(toolName);
+      
+      status[toolName] = {
+        installed,
+        executable: this.getToolExecutable(toolName),
+        description: toolInfo?.description || 'No description available',
+        version: installed ? await this.getToolVersion(toolName) : null
+      };
+    }
+    
+    return status;
   }
 }
 
