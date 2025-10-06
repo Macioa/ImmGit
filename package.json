@@ -1,6 +1,6 @@
 {
   "name": "@macioa/igit",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "A unified CLI wrapper for Git, GitHub CLI, GitLab CLI, and Google's Repo tool",
   "main": "src/index.js",
   "bin": {
