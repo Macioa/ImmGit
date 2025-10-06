@@ -16,7 +16,7 @@ class IgitCLI {
     this.program
       .name('igit')
       .description('Unified CLI wrapper for Git, GitHub CLI, GitLab CLI, and Google\'s Repo tool')
-      .version('0.0.1')
+      .version('0.0.3')
       .allowUnknownOption(true);
 
     this.program
