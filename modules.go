@@ -140,6 +140,31 @@ func linksBlock(parentName, parentURL string, siblings []Submodule) string {
 	return strings.Join(append(lines, linksEnd), "\n")
 }
 
+// umbrellaBlock lists every submodule repo, for the parent's README.
+func umbrellaBlock(submodules []Submodule) string {
+	lines := []string{linksStart, "## Repositories", "", "Apps in this project:", ""}
+	for _, s := range submodules {
+		lines = append(lines, fmt.Sprintf("- [%s](%s) (`%s`)", path.Base(webURL(s.URL)), webURL(s.URL), s.Path))
+	}
+	return strings.Join(append(lines, linksEnd), "\n")
+}
+
+// writeLinks puts the block in dir's README.md (in place, appended, or in a new README with a
+// title when there is none) and stages it; the rest of the README is never changed.
+func writeLinks(dir string, title string, block string) {
+	readme := filepath.Join(dir, "README.md")
+	current := "# " + title + "\n"
+	data, err := os.ReadFile(readme)
+	if err == nil {
+		current = string(data)
+	}
+	next := withLinks(current, block)
+	if next != current || err != nil {
+		_ = os.WriteFile(readme, []byte(next), 0o644)
+		gitQuiet(dir, "add", "README.md")
+	}
+}
+
 // withLinks updates the links block when the README has one, otherwise appends it;
 // the rest of the README is kept as it is.
 func withLinks(current string, block string) string {
@@ -151,8 +176,8 @@ func withLinks(current string, block string) string {
 	return strings.TrimRight(current, " \t\r\n") + "\n\n" + block + "\n"
 }
 
-// syncReadmeLinks keeps each submodule's README linking to the parent and every sibling.
-// An existing README is edited in place; a missing one is created with a title and the links.
+// syncReadmeLinks keeps the parent README listing every app, and each app's README linking to
+// the parent and every sibling. Existing READMEs are edited only between the markers.
 func syncReadmeLinks(root string) {
 	submodules := getSubmodules(root)
 	parentURL, _ := gitOutput(root, "remote", "get-url", "origin")
@@ -161,24 +186,15 @@ func syncReadmeLinks(root string) {
 		parentName = path.Base(webURL(parentURL))
 	}
 	for _, s := range submodules {
-		dir := filepath.Join(root, filepath.FromSlash(s.Path))
-		readme := filepath.Join(dir, "README.md")
 		siblings := []Submodule{}
 		for _, other := range submodules {
 			if other.Path != s.Path {
 				siblings = append(siblings, other)
 			}
 		}
-		current := "# " + path.Base(s.Path) + "\n"
-		if data, err := os.ReadFile(readme); err == nil {
-			current = string(data)
-		}
-		next := withLinks(current, linksBlock(parentName, parentURL, siblings))
-		if next != current || !exists(readme) {
-			_ = os.WriteFile(readme, []byte(next), 0o644)
-			gitQuiet(dir, "add", "README.md")
-		}
+		writeLinks(filepath.Join(root, filepath.FromSlash(s.Path)), path.Base(s.Path), linksBlock(parentName, parentURL, siblings))
 	}
+	writeLinks(root, parentName, umbrellaBlock(submodules))
 }
 
 // ownerRepo is "owner/repo" from an https or ssh url.

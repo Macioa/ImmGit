@@ -103,6 +103,7 @@ func TestUmbrellaFlow(t *testing.T) {
 	gitT(t, appA, "commit", "-q", "-m", "init")
 	gitT(t, appA, "remote", "add", "origin", remote("proj_a"))
 	gitT(t, appA, "push", "-q", "-u", "origin", "main")
+	must(t, os.WriteFile(filepath.Join(umbrella, "README.md"), []byte("# Umbrella\n\nUmbrella text.\n"), 0o644))
 	gitT(t, umbrella, "-c", "protocol.file.allow=always", "submodule", "add", "-q", remote("proj_a"), "apps/proj_a")
 	gitT(t, umbrella, "add", "-A")
 	gitT(t, umbrella, "commit", "-q", "-m", "base")
@@ -138,6 +139,14 @@ func TestUmbrellaFlow(t *testing.T) {
 	}
 	if !strings.Contains(read(t, filepath.Join(appA, "README.md")), "proj_b") || !strings.Contains(read(t, filepath.Join(appB, "README.md")), "proj_a") {
 		t.Errorf("READMEs do not link each other")
+	}
+	umbrellaReadme := read(t, filepath.Join(umbrella, "README.md"))
+	if !strings.HasPrefix(umbrellaReadme, "# Umbrella\n\nUmbrella text.\n\n"+linksStart) || strings.Count(umbrellaReadme, linksStart) != 1 ||
+		!strings.Contains(umbrellaReadme, "proj_a") || !strings.Contains(umbrellaReadme, "proj_b") {
+		t.Errorf("umbrella README lost its text or does not list both apps:\n%s", umbrellaReadme)
+	}
+	if gitT(t, umbrella, "status", "--porcelain", "README.md") != "" {
+		t.Errorf("umbrella README links not committed")
 	}
 	if read(t, filepath.Join(appA, ".gitignore")) != "secret.txt\n" || read(t, filepath.Join(appB, ".gitignore")) != "deps/\n" {
 		t.Errorf(".gitignore was changed")

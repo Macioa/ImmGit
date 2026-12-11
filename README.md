@@ -48,7 +48,7 @@ Run from the top folder (the one with `.gitmodules`):
 | Command | What happens |
 |---|---|
 | `immstgit add .` | Stages in every submodule, then the parent |
-| `immstgit commit -m "msg"` | A new app folder (beside the submodules, with a `mix.exs`, `package.json`, `go.mod`, `Cargo.toml` or `pyproject.toml`) becomes its own repo on `main` and a submodule. Every app README gets links to the parent and every other app. Each changed app is committed with the same message, then the parent records the new commits |
+| `immstgit commit -m "msg"` | The parent README gets a list of every app repo. A new app folder (beside the submodules, with a `mix.exs`, `package.json`, `go.mod`, `Cargo.toml` or `pyproject.toml`) becomes its own repo on `main` and a submodule. Every app README gets links to the parent and every other app. Each changed app is committed with the same message, then the parent records the new commits |
 | `immstgit push` | Each app's origin is set; a missing remote repo is created with `gh` (private by default) and the upstream is set; then the parent is pushed |
 
 Files are never overwritten:
