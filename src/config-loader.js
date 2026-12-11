@@ -29,6 +29,14 @@ class ConfigLoader {
     }
   }
 
+  // Visibility of repos igit creates: private unless config.json says "public"
+  getRepoVisibility() {
+    if (!this.config) {
+      this.loadConfig();
+    }
+    return this.config.repo_visibility === 'public' ? 'public' : 'private';
+  }
+
   getToolPriority() {
     if (!this.config) {
       this.loadConfig();

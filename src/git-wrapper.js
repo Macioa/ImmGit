@@ -272,8 +272,144 @@ class GitWrapper {
     return { tool: 'git', command: 'add', code: 0 };
   }
 
+  // Project folders beside the existing submodules that are not submodules yet
+  findNewModules() {
+    const submodules = this.getSubmodules();
+    const known = new Set(submodules.map(s => s.path));
+    const parents = [...new Set(submodules.map(s => path.posix.dirname(s.path)))];
+    const manifests = ['mix.exs', 'package.json', 'go.mod', 'Cargo.toml', 'pyproject.toml'];
+
+    return parents.flatMap(parent =>
+      fs.readdirSync(path.join(process.cwd(), parent), { withFileTypes: true })
+        .filter(entry => entry.isDirectory() && !entry.name.startsWith('.') && entry.name !== 'node_modules')
+        .map(entry => path.posix.join(parent, entry.name))
+        .filter(dir => !known.has(dir))
+        .filter(dir => manifests.some(file => fs.existsSync(path.join(process.cwd(), dir, file))))
+    );
+  }
+
+  // A sibling submodule's url with its repo name swapped for the new folder's name
+  siblingUrl(dir) {
+    const sibling = this.getSubmodules().find(s => path.posix.dirname(s.path) === path.posix.dirname(dir));
+    return sibling.url.replace(/[^/:]+?(\.git)?$/, `${path.posix.basename(dir)}$1`);
+  }
+
+  // Every repo igit creates gets LF line endings on every OS, whatever core.autocrlf says
+  writeLineEndings(cwd) {
+    const file = path.join(cwd, '.gitattributes');
+    const binary = ['png', 'jpg', 'jpeg', 'gif', 'ico', 'webp', 'br', 'gz', 'zip', 'woff', 'woff2', 'ttf'];
+    const content = [
+      '# LF in the repo and in every checkout (Windows, Linux, Mac), whatever core.autocrlf says.',
+      '* text=auto eol=lf',
+      '',
+      '# Windows scripts keep CRLF',
+      '*.bat text eol=crlf',
+      '*.cmd text eol=crlf',
+      '*.ps1 text eol=crlf',
+      '',
+      '# Binary: never converted or diffed as text',
+      ...binary.map(ext => `*.${ext} binary`),
+      ''
+    ].join('\n');
+
+    if (!fs.existsSync(file)) fs.writeFileSync(file, content);
+  }
+
+  // Each new project folder becomes its own repo on main, then a submodule of the parent
+  initNewModules() {
+    this.findNewModules().forEach(dir => {
+      const cwd = path.join(process.cwd(), dir);
+      const url = this.siblingUrl(dir);
+      const run = (command, options = {}) => execSync(command, { stdio: 'ignore', ...options });
+
+      console.log(chalk.cyan(`[${dir}] new module -> ${url}`));
+      this.writeLineEndings(cwd);
+      if (!fs.existsSync(path.join(cwd, '.git'))) {
+        run('git init -b main', { cwd });
+        run('git config core.autocrlf false', { cwd });
+        run('git add -A', { cwd });
+        run('git commit -m "Initial commit"', { cwd });
+      }
+      try { run(`git rm -r -q --cached "${dir}"`); } catch (error) { /* not tracked by the parent */ }
+      run(`git submodule add "${url}" "${dir}"`);
+    });
+  }
+
+  // "private" (default) or "public": the project's `git config igit.visibility`, else config.json
+  repoVisibility() {
+    try {
+      const local = execSync('git config --get igit.visibility', { encoding: 'utf8' }).trim();
+      if (local === 'public' || local === 'private') return local;
+    } catch (error) { /* not set for this project */ }
+    return this.configLoader.getRepoVisibility();
+  }
+
+  // A remote url (https or ssh) as its web page
+  webUrl(url) {
+    return url.replace(/\.git$/, '').replace(/^git@([^:]+):/, 'https://$1/');
+  }
+
+  // Each submodule's README links to the parent repo and every sibling, between igit markers
+  syncReadmeLinks() {
+    const start = '<!-- igit:repos -->';
+    const end = '<!-- /igit:repos -->';
+    const submodules = this.getSubmodules();
+    let parentUrl = '';
+    try { parentUrl = execSync('git remote get-url origin', { encoding: 'utf8' }).trim(); } catch (error) { /* no origin */ }
+    const parentName = parentUrl ? path.posix.basename(this.webUrl(parentUrl)) : path.basename(process.cwd());
+    const link = (name, url) => (url ? `[${name}](${this.webUrl(url)})` : `\`${name}\``);
+
+    submodules.forEach(submodule => {
+      const readme = path.join(process.cwd(), submodule.path, 'README.md');
+      const siblings = submodules
+        .filter(other => other.path !== submodule.path)
+        .map(other => `- ${link(path.posix.basename(this.webUrl(other.url)), other.url)} (\`${other.path}\`)`);
+      const block = [
+        start,
+        '## Repositories',
+        '',
+        `Part of ${link(parentName, parentUrl)}. Other apps:`,
+        '',
+        ...siblings,
+        end
+      ].join('\n');
+      const current = fs.existsSync(readme) ? fs.readFileSync(readme, 'utf8') : `# ${path.posix.basename(submodule.path)}\n`;
+      const from = current.indexOf(start);
+      const to = current.indexOf(end);
+      const next = from >= 0 && to > from
+        ? current.slice(0, from) + block + current.slice(to + end.length)
+        : `${current.replace(/\s*$/, '')}\n\n${block}\n`;
+
+      if (next !== current) {
+        fs.writeFileSync(readme, next);
+        execSync('git add README.md', { cwd: path.join(process.cwd(), submodule.path), stdio: 'ignore' });
+      }
+    });
+  }
+
+  // Before pushing a submodule: set origin and create its remote repo (private by default) when missing
+  ensureRemote(submodule) {
+    const cwd = path.join(process.cwd(), submodule.path);
+    const run = command => execSync(command, { cwd, stdio: 'ignore' });
+    const succeeds = command => { try { run(command); return true; } catch (error) { return false; } };
+    const repo = submodule.url.replace(/\.git$/, '').split(/[/:]/).slice(-2).join('/');
+
+    if (!succeeds('git remote get-url origin')) run(`git remote add origin "${submodule.url}"`);
+    // An unreachable remote does not exist yet: create it (an empty one is reachable)
+    if (!succeeds('git ls-remote origin')) {
+      const visibility = this.repoVisibility();
+      console.log(chalk.cyan(`[${submodule.path}] creating ${visibility} repo ${repo}`));
+      // gh's own message (rate limit, auth) is shown when the create fails
+      execSync(`gh repo create ${repo} --${visibility}`, { cwd, stdio: 'inherit' });
+    }
+    // No upstream yet: the push sets it
+    return !succeeds('git rev-parse --abbrev-ref --symbolic-full-name @{u}');
+  }
+
   async customCommit(args) {
     if (this.hasSubmodules()) {
+      this.initNewModules();
+      this.syncReadmeLinks();
       const submodules = this.getSubmodules();
       
       for (const submodule of submodules) {
@@ -281,6 +417,8 @@ class GitWrapper {
           const hasChanges = await this.submoduleHasChanges(submodule.path);
           if (hasChanges) {
             await this.executeInSubmodule(submodule.path, 'commit', args);
+            // Stage the submodule's new commit so the parent commit points at it
+            execSync(`git add "${submodule.path}"`, { stdio: 'ignore' });
           }
         } catch (error) {
           console.warn(`Failed to execute in submodule ${submodule.path}: ${error.message}`);
@@ -313,7 +451,9 @@ class GitWrapper {
       
       for (const submodule of submodules) {
         try {
-          await this.executeInSubmodule(submodule.path, 'push', args);
+          // A new remote has no upstream yet: push the current branch and track it
+          const pushArgs = this.ensureRemote(submodule) ? ['-u', 'origin', 'HEAD', ...args] : args;
+          await this.executeInSubmodule(submodule.path, 'push', pushArgs);
         } catch (error) {
           console.warn(`Failed to execute in submodule ${submodule.path}: ${error.message}`);
         }
@@ -511,7 +651,9 @@ class GitWrapper {
   isToolInstalled(toolName) {
     try {
       const executable = this.getToolExecutable(toolName);
-      execSync(`which ${executable}`, { stdio: 'ignore' });
+      // `where` on Windows (cmd/PowerShell have no `which`), `command -v` on macOS and Linux
+      const lookup = process.platform === 'win32' ? 'where' : 'command -v';
+      execSync(`${lookup} ${executable}`, { stdio: 'ignore' });
       return true;
     } catch (error) {
       return false;

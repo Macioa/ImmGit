@@ -65,7 +65,12 @@
         "stash",
         "status",
         "submodule",
-        "tag"
+        "tag",
+        "config",
+        "remote",
+        "ls-files",
+        "rev-parse",
+        "switch"
       ],
       "help_command": "git help -a",
       "install_commands": [
