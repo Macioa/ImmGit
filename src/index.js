@@ -5,7 +5,7 @@ const chalk = require('chalk');
 const ora = require('ora');
 const GitWrapper = require('./git-wrapper');
 
-class IgitCLI {
+class ImmStGitCLI {
   constructor() {
     this.program = new Command();
     this.gitWrapper = new GitWrapper();
@@ -14,7 +14,7 @@ class IgitCLI {
 
   setupProgram() {
     this.program
-      .name('igit')
+      .name('immstgit')
       .description('Unified CLI wrapper for Git, GitHub CLI, GitLab CLI, and Google\'s Repo tool')
       .version('0.0.3')
       .allowUnknownOption(true);
@@ -150,8 +150,8 @@ class IgitCLI {
       
       console.log(chalk.bold.blue('\nGit Tools Versions:\n'));
       
-      // Add igit version first
-      console.log(chalk.green(`✓ igit:`));
+      // Add immstgit version first
+      console.log(chalk.green(`✓ immstgit:`));
       console.log(chalk.white(`  ${this.program.version()}`));
       console.log('');
       
@@ -274,8 +274,8 @@ class IgitCLI {
 }
 
 if (require.main === module) {
-  const cli = new IgitCLI();
+  const cli = new ImmStGitCLI();
   cli.run();
 }
 
-module.exports = IgitCLI;
+module.exports = ImmStGitCLI;

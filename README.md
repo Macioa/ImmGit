@@ -1,4 +1,4 @@
-# igit
+# ImmStGit
 
 A unified CLI wrapper for Git, GitHub CLI, GitLab CLI, and Google's Repo tool.
 
@@ -7,16 +7,16 @@ A simple git utility designed for submodules. Git commands run at the top level 
 
 ## Install
 ```bash
-npm install -g @macioa/igit
+npm install -g @macioa/immstgit
 ```
 
 ## Use
 ```bash
-igit #GIT COMMAND
+immstgit #GIT COMMAND
 ```
 
 ```bash
-igit add .
-igit commit -m 'demonstrate igit'
-igit push
+immstgit add .
+immstgit commit -m 'demonstrate immstgit'
+immstgit push
 ```

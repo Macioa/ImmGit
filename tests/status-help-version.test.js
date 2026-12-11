@@ -2,7 +2,7 @@ const { spawn } = require('child_process');
 const path = require('path');
 
 describe('Status, Help, and Version Commands', () => {
-  const igitPath = path.join(__dirname, '..', 'bin', 'igit');
+  const igitPath = path.join(__dirname, '..', 'bin', 'immstgit');
 
   const runIgitCommand = (args) => {
     return new Promise((resolve, reject) => {
@@ -33,11 +33,11 @@ describe('Status, Help, and Version Commands', () => {
   };
 
   describe('version command', () => {
-    test('should show igit version and all installed tool versions', async () => {
+    test('should show immstgit version and all installed tool versions', async () => {
       const result = await runIgitCommand(['version']);
       
       expect(result.code).toBe(0);
-      expect(result.stdout).toContain('igit:');
+      expect(result.stdout).toContain('immstgit:');
       expect(result.stdout).toContain('0.0.3');
       
       if (result.stdout.includes('git:')) {

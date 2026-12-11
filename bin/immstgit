@@ -1,0 +1,5 @@
+#!/usr/bin/env node
+
+const ImmStGitCLI = require('../src/index.js');
+const cli = new ImmStGitCLI();
+cli.run();

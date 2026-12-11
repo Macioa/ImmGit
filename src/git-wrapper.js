@@ -294,7 +294,7 @@ class GitWrapper {
     return sibling.url.replace(/[^/:]+?(\.git)?$/, `${path.posix.basename(dir)}$1`);
   }
 
-  // Every repo igit creates gets LF line endings on every OS, whatever core.autocrlf says
+  // Every repo immstgit creates gets LF line endings on every OS, whatever core.autocrlf says
   writeLineEndings(cwd) {
     const file = path.join(cwd, '.gitattributes');
     const binary = ['png', 'jpg', 'jpeg', 'gif', 'ico', 'webp', 'br', 'gz', 'zip', 'woff', 'woff2', 'ttf'];
@@ -335,10 +335,10 @@ class GitWrapper {
     });
   }
 
-  // "private" (default) or "public": the project's `git config igit.visibility`, else config.json
+  // "private" (default) or "public": the project's `git config immstgit.visibility`, else config.json
   repoVisibility() {
     try {
-      const local = execSync('git config --get igit.visibility', { encoding: 'utf8' }).trim();
+      const local = execSync('git config --get immstgit.visibility', { encoding: 'utf8' }).trim();
       if (local === 'public' || local === 'private') return local;
     } catch (error) { /* not set for this project */ }
     return this.configLoader.getRepoVisibility();
@@ -349,10 +349,10 @@ class GitWrapper {
     return url.replace(/\.git$/, '').replace(/^git@([^:]+):/, 'https://$1/');
   }
 
-  // Each submodule's README links to the parent repo and every sibling, between igit markers
+  // Each submodule's README links to the parent repo and every sibling, between immstgit markers
   syncReadmeLinks() {
-    const start = '<!-- igit:repos -->';
-    const end = '<!-- /igit:repos -->';
+    const start = '<!-- immstgit:repos -->';
+    const end = '<!-- /immstgit:repos -->';
     const submodules = this.getSubmodules();
     let parentUrl = '';
     try { parentUrl = execSync('git remote get-url origin', { encoding: 'utf8' }).trim(); } catch (error) { /* no origin */ }

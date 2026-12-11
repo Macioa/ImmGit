@@ -1,16 +1,16 @@
-const IgitCLI = require('../src/index');
+const ImmStGitCLI = require('../src/index');
 
-describe('IgitCLI', () => {
+describe('ImmStGitCLI', () => {
   let cli;
 
   beforeEach(() => {
-    cli = new IgitCLI();
+    cli = new ImmStGitCLI();
   });
 
   describe('Initialization', () => {
     test('should initialize with commander program', () => {
       expect(cli.program).toBeDefined();
-      expect(cli.program.name()).toBe('igit');
+      expect(cli.program.name()).toBe('immstgit');
     });
 
     test('should initialize with git wrapper', () => {
@@ -174,14 +174,14 @@ describe('IgitCLI', () => {
   });
 
   describe('Module Export', () => {
-    test('should export IgitCLI class', () => {
-      expect(IgitCLI).toBeDefined();
-      expect(typeof IgitCLI).toBe('function');
+    test('should export ImmStGitCLI class', () => {
+      expect(ImmStGitCLI).toBeDefined();
+      expect(typeof ImmStGitCLI).toBe('function');
     });
 
     test('should be instantiable', () => {
-      const instance = new IgitCLI();
-      expect(instance).toBeInstanceOf(IgitCLI);
+      const instance = new ImmStGitCLI();
+      expect(instance).toBeInstanceOf(ImmStGitCLI);
     });
   });
 

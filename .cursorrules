@@ -8,7 +8,7 @@
 - Prioritize minimal, reusable code
 
 # Project Structure
-- bin/igit - Main executable script
+- bin/immstgit - Main executable script
 - src/index.js - Entry point and command routing
 - src/git-wrapper.js - Git command execution and submodule handling
 - src/config-loader.js - Prioritization for shared commands

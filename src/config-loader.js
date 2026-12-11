@@ -29,7 +29,7 @@ class ConfigLoader {
     }
   }
 
-  // Visibility of repos igit creates: private unless config.json says "public"
+  // Visibility of repos immstgit creates: private unless config.json says "public"
   getRepoVisibility() {
     if (!this.config) {
       this.loadConfig();

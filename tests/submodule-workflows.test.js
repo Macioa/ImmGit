@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 
 describe('Submodule Workflows', () => {
-  const igitPath = path.join(__dirname, '..', 'bin', 'igit');
+  const igitPath = path.join(__dirname, '..', 'bin', 'immstgit');
   const simpleRepoPath = path.join(__dirname, '..', 'test-fixtures', 'simple-repo');
   const submoduleRepoPath = path.join(__dirname, '..', 'test-fixtures', 'submodule-repo');
 

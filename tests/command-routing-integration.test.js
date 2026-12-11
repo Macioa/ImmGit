@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 
 describe('Command Routing Integration', () => {
-  const igitPath = path.join(__dirname, '..', 'bin', 'igit');
+  const igitPath = path.join(__dirname, '..', 'bin', 'immstgit');
   const simpleRepoPath = path.join(__dirname, '..', 'test-fixtures', 'simple-repo');
   const submoduleRepoPath = path.join(__dirname, '..', 'test-fixtures', 'submodule-repo');
 
@@ -303,7 +303,7 @@ describe('Command Routing Integration', () => {
       const result = await runIgitCommand([]);
       
       expect(result.code).toBe(0);
-      expect(result.stdout).toContain('igit');
+      expect(result.stdout).toContain('immstgit');
     });
 
     test('should handle commands with special characters', async () => {

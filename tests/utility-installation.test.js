@@ -2,7 +2,7 @@ const { spawn } = require('child_process');
 const path = require('path');
 
 describe('Utility Installation', () => {
-  const igitPath = path.join(__dirname, '..', 'bin', 'igit');
+  const igitPath = path.join(__dirname, '..', 'bin', 'immstgit');
 
   const runIgitCommand = (args, cwd = __dirname) => {
     return new Promise((resolve, reject) => {
@@ -94,7 +94,7 @@ describe('Utility Installation', () => {
       const result = await runIgitCommand(['version']);
       
       expect(result.code).toBe(0);
-      expect(result.stdout).toContain('igit:');
+      expect(result.stdout).toContain('immstgit:');
       expect(result.stdout).toContain('0.0.3');
       
       if (result.stdout.includes('✓ git:')) {
