@@ -8,14 +8,16 @@
 - Prioritize minimal, reusable code
 
 # Project Structure
-- bin/immstgit - Main executable script
-- src/index.js - Entry point and command routing
-- src/git-wrapper.js - Git command execution and submodule handling
-- src/config-loader.js - Prioritization for shared commands
+- main.go - CLI entry point and the info commands (list, priority, help-tool...)
+- submodules.go - .gitmodules parsing and routing commands into submodules
+- modules.go - new modules, README links, line endings, remote creation
+- tools.go - tool lookup, lazy installs and running commands
+- config.go - embedded config.json and git-commands.json
 - git-commands.json - Supported git commands configuration
 - config.json - Tool configuration
-- tests/ - Test files for various components
+- install.sh / install.ps1 - Installers (macOS, Linux / Windows)
+- main_test.go - Tests
 
 # Testing
-- Use 'npm test' to run tests
+- Use 'go test ./...' to run tests
 - Do not use mocks in tests
