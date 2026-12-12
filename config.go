@@ -14,7 +14,7 @@ var configJSON []byte
 //go:embed git-commands.json
 var commandsJSON []byte
 
-// Config is config.json: tool priority and the visibility of repos immstgit creates.
+// Config is config.json: tool priority and the visibility of repos immgit creates.
 type Config struct {
 	GitToolsOrder  []string `json:"git_tools_order"`
 	RepoVisibility string   `json:"repo_visibility"`
@@ -60,9 +60,9 @@ func (t Tool) ToolCommands() []string {
 	return keys
 }
 
-// repoVisibility is "private" (default) or "public": the project's `git config immstgit.visibility`, else config.json.
+// repoVisibility is "private" (default) or "public": the project's `git config immgit.visibility`, else config.json.
 func repoVisibility(dir string) string {
-	cmd := exec.Command("git", "config", "--get", "immstgit.visibility")
+	cmd := exec.Command("git", "config", "--get", "immgit.visibility")
 	cmd.Dir = dir
 	out, err := cmd.Output()
 	local := strings.TrimSpace(string(out))

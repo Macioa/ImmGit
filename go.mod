@@ -1,3 +1,3 @@
-module github.com/Macioa/ImmStGit
+module github.com/Macioa/ImmGit
 
 go 1.22

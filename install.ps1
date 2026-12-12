@@ -1,15 +1,15 @@
-# Installs immstgit on Windows and adds it to the user PATH.
-# Usage: irm https://raw.githubusercontent.com/Macioa/ImmStGit/go_port/install.ps1 | iex
-#        .\install.ps1 [-InstallDir <dir>]     (default: %LOCALAPPDATA%\ImmStGit\bin)
+# Installs immgit on Windows and adds it to the user PATH.
+# Usage: irm https://raw.githubusercontent.com/Macioa/ImmGit/go_port/install.ps1 | iex
+#        .\install.ps1 [-InstallDir <dir>]     (default: %LOCALAPPDATA%\ImmGit\bin)
 param(
-  [string]$InstallDir = $(if ($env:IMMSTGIT_INSTALL_DIR) { $env:IMMSTGIT_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "ImmStGit\bin" })
+  [string]$InstallDir = $(if ($env:IMMGIT_INSTALL_DIR) { $env:IMMGIT_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "ImmGit\bin" })
 )
 $ErrorActionPreference = "Stop"
 
-$Repo = "Macioa/ImmStGit"
+$Repo = "Macioa/ImmGit"
 $Arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "arm64" } else { "amd64" }
-$Url = "https://github.com/$Repo/releases/latest/download/immstgit_windows_$Arch.exe"
-$Exe = Join-Path $InstallDir "immstgit.exe"
+$Url = "https://github.com/$Repo/releases/latest/download/immgit_windows_$Arch.exe"
+$Exe = Join-Path $InstallDir "immgit.exe"
 
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 Write-Host "Downloading $Url"
@@ -24,5 +24,5 @@ if ($Parts -notcontains $InstallDir) {
 }
 if (($env:Path -split ";") -notcontains $InstallDir) { $env:Path = "$env:Path;$InstallDir" }
 
-Write-Host "Installed immstgit to $Exe"
-Write-Host "Run: immstgit version   (open a new terminal if this one does not find it)"
+Write-Host "Installed immgit to $Exe"
+Write-Host "Run: immgit version   (open a new terminal if this one does not find it)"

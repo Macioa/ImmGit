@@ -1,4 +1,4 @@
-// ImmStGit: one CLI for git, GitHub CLI, GitLab CLI and Google's repo tool. In a project with
+// ImmGit: one CLI for git, GitHub CLI, GitLab CLI and Google's repo tool. In a project with
 // submodules, git commands run from the top folder are routed into every submodule.
 package main
 
@@ -24,17 +24,17 @@ func green(text string) string  { return color("32", text) }
 func red(text string) string    { return color("31", text) }
 func bold(text string) string   { return color("1", text) }
 
-const usage = `immstgit - unified CLI wrapper for Git, GitHub CLI, GitLab CLI and Google's Repo tool
+const usage = `immgit - unified CLI wrapper for Git, GitHub CLI, GitLab CLI and Google's Repo tool
 
 Usage:
-  immstgit <command> [args...]   Run a git/gh/glab/repo command (git commands route into submodules)
-  immstgit list                  List available commands for each tool
-  immstgit priority              Show tool priority order
-  immstgit help-tool <tool>      Show help for a specific tool
-  immstgit custom                Show the commands that run in every submodule
-  immstgit tools-status          Check installation status of all tools
-  immstgit version               Show versions of immstgit and all installed tools
-  immstgit help                  Show help for all installed tools
+  immgit <command> [args...]   Run a git/gh/glab/repo command (git commands route into submodules)
+  immgit list                  List available commands for each tool
+  immgit priority              Show tool priority order
+  immgit help-tool <tool>      Show help for a specific tool
+  immgit custom                Show the commands that run in every submodule
+  immgit tools-status          Check installation status of all tools
+  immgit version               Show versions of immgit and all installed tools
+  immgit help                  Show help for all installed tools
 `
 
 func listCommands() {
@@ -92,7 +92,7 @@ func toolsStatus() {
 
 func showVersions() {
 	fmt.Println(bold("\nGit Tools Versions:\n"))
-	fmt.Println(green("✓ immstgit:"))
+	fmt.Println(green("✓ immgit:"))
 	fmt.Println("  " + Version + "\n")
 	for _, name := range loadConfig().GitToolsOrder {
 		if isToolInstalled(name) {
@@ -129,7 +129,7 @@ func run(args []string) error {
 		showPriority()
 	case "help-tool":
 		if len(rest) == 0 {
-			return fmt.Errorf("usage: immstgit help-tool <tool>")
+			return fmt.Errorf("usage: immgit help-tool <tool>")
 		}
 		return showToolHelp(rest[0])
 	case "custom":

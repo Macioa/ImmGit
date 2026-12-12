@@ -11,8 +11,8 @@ import (
 )
 
 const (
-	linksStart = "<!-- immstgit:repos -->"
-	linksEnd   = "<!-- /immstgit:repos -->"
+	linksStart = "<!-- immgit:repos -->"
+	linksEnd   = "<!-- /immgit:repos -->"
 )
 
 var manifests = []string{"mix.exs", "package.json", "go.mod", "Cargo.toml", "pyproject.toml"}
