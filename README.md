@@ -13,19 +13,19 @@ The installers download the release binary for your OS and CPU and add its folde
 
 ### macOS / Linux
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Macioa/ImmGit/go_port/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Macioa/ImmGit/main/install.sh | sh
 ```
 Installs to `~/.immgit/bin` and adds it to `~/.zshrc`, `~/.bashrc` and `~/.profile`. Choose another folder with `sh install.sh <dir>` or `IMMGIT_INSTALL_DIR`.
 
 ### Windows (PowerShell)
 ```powershell
-irm https://raw.githubusercontent.com/Macioa/ImmGit/go_port/install.ps1 | iex
+irm https://raw.githubusercontent.com/Macioa/ImmGit/main/install.ps1 | iex
 ```
 Installs to `%LOCALAPPDATA%\ImmGit\bin` and adds it to your user PATH. Choose another folder with `.\install.ps1 -InstallDir <dir>` or `IMMGIT_INSTALL_DIR`.
 
 ### From source
 ```bash
-go install github.com/Macioa/ImmGit@go_port
+go install github.com/Macioa/ImmGit@main
 ```
 
 ## Use

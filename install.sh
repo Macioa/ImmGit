@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs immgit on macOS or Linux and adds it to PATH.
-# Usage: curl -fsSL https://raw.githubusercontent.com/Macioa/ImmGit/go_port/install.sh | sh
+# Usage: curl -fsSL https://raw.githubusercontent.com/Macioa/ImmGit/main/install.sh | sh
 #        sh install.sh [install_dir]          (default: ~/.immgit/bin, or $IMMGIT_INSTALL_DIR)
 set -e
 

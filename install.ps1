@@ -1,5 +1,5 @@
 # Installs immgit on Windows and adds it to the user PATH.
-# Usage: irm https://raw.githubusercontent.com/Macioa/ImmGit/go_port/install.ps1 | iex
+# Usage: irm https://raw.githubusercontent.com/Macioa/ImmGit/main/install.ps1 | iex
 #        .\install.ps1 [-InstallDir <dir>]     (default: %LOCALAPPDATA%\ImmGit\bin)
 param(
   [string]$InstallDir = $(if ($env:IMMGIT_INSTALL_DIR) { $env:IMMGIT_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "ImmGit\bin" })
