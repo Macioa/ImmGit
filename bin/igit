@@ -1,5 +1,0 @@
-#!/usr/bin/env node
-
-const IgitCLI = require('../src/index.js');
-const cli = new IgitCLI();
-cli.run();

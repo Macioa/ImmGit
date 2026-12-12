@@ -6,20 +6,22 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+
     steps:
       - uses: actions/checkout@v4
-      
-      - uses: actions/setup-node@v4
+
+      - uses: actions/setup-go@v5
         with:
-          node-version: '18'
-          
-      - run: npm ci
-      
+          go-version-file: go.mod
+
       - name: Configure Git
         run: |
           git config --global user.email "test@example.com"
           git config --global user.name "Test User"
-      
-      - run: npm test
+
+      - run: go vet ./...
+      - run: go test ./...

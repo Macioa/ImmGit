@@ -30,6 +30,7 @@
     "git": {
       "description": "Core Git tool",
       "executable": "git",
+      "install_commands_windows": ["winget install --id Git.Git -e --source winget"],
       "commands": [
         "add",
         "am",
@@ -65,7 +66,12 @@
         "stash",
         "status",
         "submodule",
-        "tag"
+        "tag",
+        "config",
+        "remote",
+        "ls-files",
+        "rev-parse",
+        "switch"
       ],
       "help_command": "git help -a",
       "install_commands": [
@@ -77,6 +83,7 @@
     "github_cli": {
       "description": "GitHub CLI (gh)",
       "executable": "gh",
+      "install_commands_windows": ["winget install --id GitHub.cli -e --source winget"],
       "command_structure": "gh <command> <subcommand>",
       "categories": {
         "auth": ["login", "logout", "refresh", "status"],
@@ -98,6 +105,7 @@
     "gitlab_cli": {
       "description": "GitLab CLI (glab)",
       "executable": "glab",
+      "install_commands_windows": ["winget install --id GLab.GLab -e --source winget"],
       "commands": [
         "alias",
         "api",
