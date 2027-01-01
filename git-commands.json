@@ -71,7 +71,8 @@
         "remote",
         "ls-files",
         "rev-parse",
-        "switch"
+        "switch",
+        "worktree"
       ],
       "help_command": "git help -a",
       "install_commands": [
