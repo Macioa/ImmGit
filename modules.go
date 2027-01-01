@@ -96,15 +96,23 @@ func writeLineEndings(dir string) {
 	}
 }
 
-// initNewModules makes each new project folder its own repo on main, then a submodule of the parent.
-func initNewModules(root string) {
+// initNewModules makes each new project folder its own repo on the parent's branch, then a submodule of the parent.
+func initNewModules(root string) error {
+	branch := currentBranch(root)
+	if branch == "" {
+		branch = "main"
+	}
 	for _, dir := range findNewModules(root) {
 		cwd := filepath.Join(root, filepath.FromSlash(dir))
 		url := siblingURL(root, dir)
 		fmt.Println(cyan(fmt.Sprintf("[%s] new module -> %s", dir, url)))
 		writeLineEndings(cwd)
 		if !exists(filepath.Join(cwd, ".git")) {
-			gitQuiet(cwd, "init", "-b", "main")
+			if !isLinkedWorktree(root) {
+				gitQuiet(cwd, "init", "-b", branch)
+			} else if err := shareNewRepo(root, dir, branch); err != nil {
+				return err
+			}
 			gitQuiet(cwd, "config", "core.autocrlf", "false")
 			gitQuiet(cwd, "add", "-A")
 			gitQuiet(cwd, "commit", "-m", "Initial commit")
@@ -114,6 +122,7 @@ func initNewModules(root string) {
 			fmt.Println(yellow(fmt.Sprintf("Warning: could not add %s as a submodule", dir)))
 		}
 	}
+	return nil
 }
 
 // webURL turns an https or ssh remote into its web page.
@@ -181,11 +190,14 @@ func withLinks(current string, block string) string {
 func syncReadmeLinks(root string) {
 	submodules := getSubmodules(root)
 	parentURL, _ := gitOutput(root, "remote", "get-url", "origin")
-	parentName := filepath.Base(root)
+	parentName := filepath.Base(mainCheckout(root))
 	if parentURL != "" {
 		parentName = path.Base(webURL(parentURL))
 	}
 	for _, s := range submodules {
+		if !isCheckedOut(filepath.Join(root, filepath.FromSlash(s.Path))) {
+			continue
+		}
 		siblings := []Submodule{}
 		for _, other := range submodules {
 			if other.Path != s.Path {
@@ -206,9 +218,9 @@ func ownerRepo(url string) string {
 	return strings.Join(parts[len(parts)-2:], "/")
 }
 
-// ensureRemote sets origin, creates the remote repo when it cannot be reached (private unless
-// configured public) and reports whether the branch still needs an upstream.
-func ensureRemote(root string, s Submodule) (bool, error) {
+// ensureRemote sets origin and creates the remote repo when it cannot be reached (private unless
+// configured public).
+func ensureRemote(root string, s Submodule) error {
 	dir := filepath.Join(root, filepath.FromSlash(s.Path))
 	if !gitQuiet(dir, "remote", "get-url", "origin") {
 		gitQuiet(dir, "remote", "add", "origin", s.URL)
@@ -220,8 +232,8 @@ func ensureRemote(root string, s Submodule) (bool, error) {
 		create := exec.Command(executable("github_cli"), "repo", "create", repo, "--"+visibility)
 		create.Dir = dir
 		if err := runInherit(create); err != nil {
-			return false, fmt.Errorf("could not create %s: %v", repo, err)
+			return fmt.Errorf("could not create %s: %v", repo, err)
 		}
 	}
-	return !gitQuiet(dir, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"), nil
+	return nil
 }
